@@ -1,0 +1,25 @@
+{% extends "devices/base.html" %}
+{% block title %}NetPulse Devices{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><span class="eyebrow">THE FULL PICTURE</span><h1>Device inventory</h1><p>Search and filter your network devices.</p></div>
+  <a class="primary-button" href="{% url 'admin:devices_device_add' %}">Add Device</a>
+</section>
+<form class="filters" method="get">
+  <label>Search<input type="search" name="search" value="{{ search }}" placeholder="Name, ID, IP or location"></label>
+  <label>Device type<select name="device_type"><option value="">All</option>{% for value in device_types %}<option value="{{ value }}" {% if value == device_type %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+  <label>Status<select name="status"><option value="">All</option>{% for value in statuses %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+  <button class="primary-button" type="submit">Apply Filters</button>
+  <a class="secondary-button" href="{% url 'devices:device_list' %}">Clear Filters</a>
+</form>
+<section class="table-wrap">
+  {% if devices %}
+  <table>
+    <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>IP Address</th><th>Status</th><th>Location</th><th>Created</th></tr></thead>
+    <tbody>{% for device in devices %}<tr><td>{{ device.device_id }}</td><td><strong>{{ device.device_name }}</strong></td><td>{{ device.device_type }}</td><td>{{ device.ip_address }}</td><td><span class="status status-{{ device.status|lower }}">{{ device.status }}</span></td><td>{{ device.location }}</td><td>{{ device.created_at|date:"Y-m-d" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}
+  <div class="empty-state"><h2>No devices found</h2><p>Try a different search or add a device in Django Admin.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

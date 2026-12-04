@@ -1,0 +1,5 @@
+Missing /auth/me: 401
+Invalid login: 401
+Admin login: 200
+Viewer login: 200
+Viewer write: 403

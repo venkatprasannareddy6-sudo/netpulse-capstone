@@ -72,9 +72,62 @@ class AlertResponse(BaseModel):
         return format_device_id(device_id)
 
 
+class DeviceTypeAnalytics(BaseModel):
+    device_type: DeviceType
+    total: int
+    online: int
+    offline: int
+
+
+class RepeatedAlertDevice(BaseModel):
+    device_id: UUID
+    name: str
+    alert_count: int
+
+    @field_serializer("device_id", when_used="json")
+    def serialize_device_id(self, device_id: UUID) -> str:
+        return format_device_id(device_id)
+
+
+class LatestAlert(BaseModel):
+    device_id: UUID
+    name: str
+    message: str
+    timestamp: datetime
+
+    @field_serializer("device_id", when_used="json")
+    def serialize_device_id(self, device_id: UUID) -> str:
+        return format_device_id(device_id)
+
+
+class DeviceAnalyticsResponse(BaseModel):
+    total_devices: int
+    online_count: int
+    offline_count: int
+    by_device_type: list[DeviceTypeAnalytics]
+    total_alerts: int
+    repeated_alert_devices: list[RepeatedAlertDevice]
+    latest_alerts: list[LatestAlert]
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok"]
 
 
 class ErrorResponse(BaseModel):
     detail: str
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class UserResponse(BaseModel):
+    username: str
+    role: Literal["admin", "viewer"]
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"

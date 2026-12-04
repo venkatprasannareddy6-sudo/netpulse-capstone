@@ -1,0 +1,14 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Django
+/db.sqlite3
+*.log
+
+# Environment
+.env
+
+# Editor
+.vscode/

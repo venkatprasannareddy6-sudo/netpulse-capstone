@@ -73,3 +73,25 @@ Run the sequential-versus-concurrent async probe demo:
 ```bash
 python -m examples.async_probe_demo
 ```
+
+## Capstone Iterations 5-9
+
+The FastAPI, SQLite, React, analytics, authentication, and evidence work is organized by iteration:
+
+- [Iteration 5](Evidence/Iteration-5/README.txt) - 15-device seed and live dashboard foundation
+- [Iteration 6](Evidence/Iteration-6/README.txt) - Add Device, search, status/type filters
+- [Iteration 7](Evidence/Iteration-7/README.txt) - SQL analytics and demo alert visualization
+- [Iteration 8](Evidence/Iteration-8/README.txt) - Independent Django project in [NetPulse-Django](NetPulse-Django/)
+- [Iteration 9](Evidence/Iteration-9/README.txt) - JWT login, role permissions, secure coding and demo users
+
+### Validation summary
+
+- Backend: `64 passed`
+- React: `npm run build` successful
+- Django: `4 tests passed`
+- Idempotent device seed: 0 duplicates on repeated run
+- Idempotent Django seed: 0 duplicates on repeated run
+- Idempotent alert seed: 0 duplicates on repeated run
+- Demo user seed: first run 2 inserted, second run 0 inserted
+
+Evidence folders contain pytest output, frontend build output, live permission results, and screenshots. Do not commit `.env`, passwords, tokens, hashes, databases, `.venv`, or frontend build output.

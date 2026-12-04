@@ -1,0 +1,4 @@
+Found 4 test(s).
+System check identified no issues (0 silenced).
+Seed complete: created=15, existing=0, current_total=16
+Seed complete: created=0, existing=15, current_total=16

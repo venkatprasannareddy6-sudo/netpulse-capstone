@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NetPulse{% endblock %}</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'devices/styles.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'devices:dashboard' %}"><span class="brand-mark">N</span> netpulse.</a>
+    <nav><a href="{% url 'devices:dashboard' %}">Overview</a><a href="{% url 'devices:device_list' %}">Devices</a><a href="{% url 'admin:index' %}">Admin</a></nav>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

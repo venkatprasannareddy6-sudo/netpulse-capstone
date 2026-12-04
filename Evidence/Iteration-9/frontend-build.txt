@@ -1,0 +1,14 @@
+
+> cors_react@0.0.0 build
+> tsc --noEmit && vite build
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 2201 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.45 kB │ gzip:  0.29 kB
+dist/assets/index-KZr1hZRm.css   15.73 kB │ gzip:  4.28 kB
+dist/assets/index-qoBGURA4.js   244.62 kB │ gzip: 75.62 kB
+
+✓ built in 429ms
