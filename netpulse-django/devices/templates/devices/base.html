@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NetPulse{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'devices/styles.css' %}">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a class="brand" href="{% url 'devices:dashboard' %}"><span aria-hidden="true">◈</span> NetPulse</a>
+      <nav aria-label="Main navigation">
+        <a href="{% url 'devices:dashboard' %}">Overview</a>
+        <a href="{% url 'devices:device_list' %}">Devices</a>
+        <a href="{% url 'admin:index' %}">Admin</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">{% block content %}{% endblock %}</main>
+  <footer class="container footer">NetPulse <span>Network operations · Django</span></footer>
+</body>
+</html>

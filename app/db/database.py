@@ -1,7 +1,5 @@
-from collections.abc import Generator
-from typing import Annotated
+from collections.abc import Iterator
 
-from fastapi import Depends
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -16,16 +14,13 @@ engine = create_engine(
 SessionLocal = sessionmaker(bind=engine)
 
 
-def get_session() -> Generator[Session, None, None]:
+def get_session() -> Iterator[Session]:
     session = SessionLocal()
     try:
         yield session
         session.commit()
-    except BaseException:
+    except Exception:
         session.rollback()
         raise
     finally:
         session.close()
-
-
-SessionDependency = Annotated[Session, Depends(get_session, scope="function")]

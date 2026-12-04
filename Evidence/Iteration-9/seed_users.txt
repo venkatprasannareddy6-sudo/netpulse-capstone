@@ -1,2 +1,0 @@
-Seed complete: inserted=2, skipped=0
-Seed complete: inserted=0, skipped=2

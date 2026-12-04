@@ -1,97 +1,351 @@
-# NetPulse
+# NetPulse network monitoring API
 
-NetPulse is a modular FastAPI application for registering devices, tracking their online status, and listing offline alerts. It uses a SQLite repository that implements the `DeviceRepository` protocol.
+A small layered FastAPI application for registering network devices and recording an alert when a device changes from online to offline. This is an architecture exercise: probes are simulated and do not contact devices. SQLite stores devices and alerts in `netpulse.db` in the current working directory, so run commands from the project root. Data survives server restarts.
 
-## Run
+## Quick start (macOS)
 
-Install the requirements and start the development server from the project root:
+Requires Python 3.11 or newer and Node.js/npm. Run these commands from the
+project root. If `.venv-hands-on2` already exists, skip the first command.
 
 ```bash
+cd "/Users/bhagatsi/simplilearn/projects/netpulse-capstone"
+python3.12 -m venv .venv-hands-on2
+source .venv-hands-on2/bin/activate
 python -m pip install -r requirements.txt
+```
+
+If Python 3.12 is not installed, substitute your Python 3.11+ command. SQLite
+is included with Python; no separate database server is needed.
+
+Create a private configuration file and open it:
+
+```bash
+cp -n .env.example .env
+open -e .env
+```
+
+Replace the two placeholders with **different private passwords**, each at
+least 12 characters. For simple `.env` syntax use letters and numbers. Save
+the file; never share or commit it. The optional JWT key can be left unset:
+the application creates a private `.jwt_secret` file automatically.
+
+In the first terminal, create the demo accounts and start the API:
+
+```bash
+python -m scripts.seed_users
+python -m scripts.seed_users
 python -m uvicorn app.main:app --reload
 ```
 
-The API is served at `http://127.0.0.1:8000`. Interactive Swagger documentation is available at `/docs`, with the generated OpenAPI document at `/openapi.json`.
+The second seed run skips existing users; changing `.env` later does **not**
+reset their passwords. The usernames are `admin` and `viewer`. The database
+and signing secret are local, ignored by Git, and must not be shared. Existing
+devices and alerts are preserved. Stop the server with Ctrl+C.
 
-To run the dashboard, leave the API running and start the frontend in another terminal:
+Open a second terminal:
 
 ```bash
-cd frontend
-npm ci
+cd "/Users/bhagatsi/simplilearn/projects/netpulse-capstone/frontend"
+npm install
 npm run dev
 ```
 
-Open the URL printed by Vite. Its development proxy forwards `/api/devices` to the FastAPI `/devices` endpoint. Run `npm run build` in `frontend` to type-check and build the dashboard.
+Open [http://localhost:5173/](http://localhost:5173/) or the URL Vite prints.
+Log in with `admin` and the admin password you chose to add devices and change
+their status; `viewer` can read inventory and analytics but cannot change
+them. Logging out, refreshing, or token expiry requires signing in again.
+Vite forwards `/auth`, `/devices`, and `/analytics` to port 8000.
 
-Uvicorn is the ASGI server and FastAPI is the ASGI application. ASGI supports async endpoints such as the simulated probe, unlike the older synchronous WSGI interface. In this small lab, the async probe performs a synchronous SQLAlchemy lookup, which can block the event loop; production code should offload the lookup or use an async database driver.
+To test the API interactively, open [Swagger UI](http://127.0.0.1:8000/docs),
+run `POST /auth/login` with your username and password, copy `access_token`,
+and click **Authorize** to enter it. Do not share the token. Health and API
+documentation are public; device, alert and analytics endpoints require a
+valid token. Admin rights are required for writes.
 
-## Endpoints
+## Verify
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/devices` | Register a device. Device types are `router`, `switch`, or `server`; `ip_address` must be IPv4; status defaults to `online`. |
-| `GET` | `/devices` | List registered devices. |
-| `GET` | `/devices/{device_id}` | Retrieve a device. |
-| `PATCH` | `/devices/{device_id}/status` | Set status to `online` or `offline`. |
-| `GET` | `/devices/summary` | Return device totals, status counts, and sorted unique device types. |
-| `GET` | `/devices/{device_id}/probe` | Run a deterministic simulated probe; it does not contact a real device or change saved status. |
-| `GET` | `/alerts` | List saved alerts. |
-| `GET` | `/health` | Return `{"status":"ok"}`. |
+From the project root (the servers need not be running):
 
-An offline alert is created only when an existing device changes from `online` to `offline`. Registering a device as offline or setting an already-offline device offline again does not create another alert.
+```bash
+source .venv-hands-on2/bin/activate
+python -m pytest -q
+npm --prefix frontend run build
+```
 
-New device IDs are assigned sequentially starting at `RTR-201`. Existing UUID device IDs are migrated to this format on startup. Device and alert data are stored in `netpulse.db` and persist across application restarts. The database is created on startup.
+Tests use isolated databases. See [SECURITY_ASSESSMENT.md](./SECURITY_ASSESSMENT.md)
+for security safeguards and limitations. This is a local learning project, not
+a production deployment.
 
-Structured logs apply a last-resort redaction to exact top-level fields named `password`, `token`, `api_key`, `authorization`, or `secret`, regardless of case. Developers must still avoid logging complete request bodies, personal data, or nested sensitive structures; the redactor does not recursively inspect nested values.
+## Independent Django lab
 
-## Logging and Request IDs
+Hands-on 8 is in [netpulse-django/](./netpulse-django/) in the same Git
+repository. It has a separate environment and database. For setup, login and
+tests, follow its [README](./netpulse-django/README.md).
 
-Application events are emitted as one JSON object per line. For example, an online-to-offline transition can produce:
+## Try the full workflow in Swagger
+
+1. Sign in as `admin` in Swagger as described above. The exact counts below assume an empty database. Existing records persist:
+   use fresh IDs and adjust the expected counts if you already have data. Do
+   not delete the database unless you know its contents are disposable.
+2. In `POST /devices`, register:
+
+   ```json
+   {
+     "device_id": "RTR-101",
+     "name": "Branch Router",
+     "device_type": "router",
+     "ip_address": "192.168.10.1",
+     "status": "online"
+   }
+   ```
+
+   Expect `201 Created`.
+3. Register a second device using `POST /devices`:
+
+   ```json
+   {
+     "device_id": "SW-102",
+     "name": "Floor Switch",
+     "device_type": "switch",
+     "ip_address": "192.168.10.2",
+     "status": "online"
+   }
+   ```
+
+4. Run `GET /devices/summary`. Expect two total, two online, zero offline,
+   and `["router", "switch"]` as the sorted unique device types.
+5. In `PATCH /devices/{device_id}/status`, set `device_id` to `RTR-101` and submit:
+
+   ```json
+   { "status": "offline" }
+   ```
+
+   Expect `200 OK` and an offline device response.
+6. Run `GET /devices/summary` again: expect one online and one offline.
+7. Repeat the PATCH once. It remains `200 OK`, but does not create another alert.
+8. Run `GET /alerts`. It should contain exactly one alert for `RTR-101`.
+9. Run `GET /devices/{device_id}/probe` for `RTR-101`. The simulated result
+   reports `reachable: true` and `simulated: true`; it does not change the
+   device's offline status or create alerts.
+10. Submit the `RTR-101` registration again to confirm `409 Conflict`. Try
+    `GET /devices/{device_id}` or the probe with an unknown ID for `404`,
+    and an invalid status such as `"unknown"` in a PATCH for `422`.
+
+Restart Uvicorn, then run `GET /devices` and `GET /alerts`: the saved devices
+and alert should still be present. Repeated walkthroughs with the same IDs
+produce `409 Conflict` rather than creating duplicate devices.
+
+`GET /health` should return `{"status":"ok"}`. Invalid device input (for example, a non-IPv4 address or an unsupported device type) returns `422 Unprocessable Entity`; a missing device returns `404 Not Found`.
+
+## Architecture
+
+- **Routes** (`app/routes/devices.py`) define the HTTP endpoints; centralized handlers in `app/main.py` translate service errors into HTTP status codes.
+- **Service** (`app/services/device_service.py`) applies registration, not-found, and online-to-offline transition rules without depending on FastAPI.
+- **Repository** (`app/repositories/sqlalchemy_device_repository.py`) maps the `DeviceRepository` protocol in `app/repositories/contracts.py` to SQLite rows. The original in-memory implementation remains available for isolated tests.
+- **Database** (`app/db/database.py` and `app/db/models.py`) defines the tables and gives each request a session. The session commits once on success or rolls back on failure, so an offline status update and its alert are saved together.
+- **Events** (`app/events.py`) creates the timestamped offline alert and stores it through the repository interface.
+- **Models** (`app/models.py`) validate request/response data, including IPv4 addresses and allowed device/status values.
+- **Probe** (`app/services/probe.py`) demonstrates asynchronous waiting; it never contacts a network device.
+
+The application is a modular monolith: the layers are separate modules, but the API is run and deployed as one application. FastAPI builds `/openapi.json` from registered routes, their response metadata, and the Pydantic request/response models; Swagger UI at `/docs` renders that contract.
+
+## Structured logging and request tracing
+
+Application events are emitted as one JSON object per line. Each HTTP response
+includes an `X-Request-ID`: a safe incoming value of 1-64 ASCII letters, digits,
+underscores or hyphens is reused; missing or invalid values are replaced with a
+generated ID. The same `request_id` is attached to route, service, alert,
+error and `request_completed` events through logging context.
+
+Example application event:
 
 ```json
-{"event":"device_status_changed","level":"info","request_id":"lab-trace-401","device_id":"RTR-204","previous_status":"online","new_status":"offline","timestamp":"2026-12-01T04:54:05.064954Z"}
-{"event":"offline_alert_created","level":"info","request_id":"lab-trace-401","device_id":"RTR-204","timestamp":"2026-12-01T04:54:05.064556Z"}
-{"event":"request_completed","level":"info","request_id":"lab-trace-401","method":"PATCH","path":"/devices/{device_id}/status","status_code":200,"duration_ms":18.06,"timestamp":"2026-12-01T04:54:05.079096Z"}
+{"event":"device_status_changed","level":"info","timestamp":"2026-11-30T12:00:00Z","request_id":"lab-trace-401","device_id":"RTR-401","status":"offline"}
 ```
 
-`request_id` correlates log events for one HTTP request. A valid `X-Request-ID` is echoed in the response; a missing or invalid value is replaced with a generated ID. `device_id` identifies a stored device and remains the same across requests. One request may refer to a device, while a device may appear in many requests.
+`request_id` correlates all events from one HTTP request; `device_id` identifies
+the network device involved. INFO records meaningful workflow events, WARNING
+records handled 404/409 domain errors, and ERROR records unexpected failures
+with exception type and stack frames. Completion records include the route
+template, HTTP status and duration in milliseconds, without query strings.
 
-`INFO` records normal workflow events and request completion. `WARNING` records handled domain errors such as a missing or duplicate device. `ERROR` records unexpected request failures with a sanitized stack trace before the exception is re-raised. Do not log full request bodies, personal data, credentials, tokens, connection URLs, or nested sensitive structures. Redaction is a last-resort mask for exact top-level sensitive field names, not permission to log unsafe data.
+Never log request bodies, credentials, tokens, personal data or whole exception
+messages. The exact-key redaction processor masks top-level fields named
+`password`, `token`, `api_key`, `authorization` or `secret`, regardless of case.
+This is a last-resort safety net, not permission to log sensitive or nested
+structures; callers must keep explicit log fields safe.
 
-The API uses FastAPI on ASGI, but its SQLAlchemy session and repository operations are synchronous. A synchronous database lookup can block the event loop while it runs; for this lab that keeps persistence simple, while higher-throughput async applications should offload blocking work or use an async database driver.
+The API uses synchronous SQLAlchemy sessions inside FastAPI's ASGI application.
+FastAPI runs synchronous route and dependency work in its worker thread pool;
+this keeps blocking database calls off the event loop, with the trade-off of
+thread-pool capacity and synchronous I/O rather than end-to-end async database
+access. The probe remains simulated and asynchronous.
 
-## Development
-
-Run the test suite from the project root:
+Run the API and inspect `/docs` as described above. To verify a supplied request
+ID and response header, use:
 
 ```bash
-pytest -q
+curl -i http://127.0.0.1:8000/health -H 'X-Request-ID: lab-trace-401'
 ```
 
-Run the sequential-versus-concurrent async probe demo:
+Search the server console for `lab-trace-401` to follow the JSON events for
+that request. Uvicorn startup and access logs remain plain text; application
+events are JSON.
+
+## Device list filters and demo data
+
+`GET /devices` keeps its JSON-list response and supports optional `status`,
+`device_type`, and case-insensitive `search` filters. Search matches device IDs
+and names. Results are ordered by `device_id` before pagination. Without
+`limit` or `offset`, all matches are returned; `limit` must be 1-100 and
+`offset` must be non-negative. Supplying an offset without a limit uses the
+default page size of 20.
+
+```text
+GET /devices?status=offline
+GET /devices?device_type=router
+GET /devices?search=Cisco
+GET /devices?limit=5&offset=5
+```
+
+Invalid pagination values return `422`. To add the 15 repeatable Hands-on 5
+demo records, run this from the project root:
 
 ```bash
-python -m examples.async_probe_demo
+python scripts/seed_devices.py
 ```
 
-## Capstone Iterations 5-9
+The script uses deterministic `DEMO-` device IDs and skips a row if its ID,
+name, or IP address is already present. It never replaces existing records; a
+second run inserts zero devices and reports all existing demo rows as skipped.
 
-The FastAPI, SQLite, React, analytics, authentication, and evidence work is organized by iteration:
+## React dashboard
 
-- [Iteration 5](Evidence/Iteration-5/README.txt) - 15-device seed and live dashboard foundation
-- [Iteration 6](Evidence/Iteration-6/README.txt) - Add Device, search, status/type filters
-- [Iteration 7](Evidence/Iteration-7/README.txt) - SQL analytics and demo alert visualization
-- [Iteration 8](Evidence/Iteration-8/README.txt) - Independent Django project in [NetPulse-Django](NetPulse-Django/)
-- [Iteration 9](Evidence/Iteration-9/README.txt) - JWT login, role permissions, secure coding and demo users
+The React + TypeScript + Vite dashboard is in `frontend/` inside this repository.
+It fetches `/devices` on page load and displays total, online and offline counts
+plus the inventory table. Loading, empty and error states are included. There
+is an admin-only Add Device dialog and status editing, and server-backed
+search/status/type filtering. Pagination controls are not included.
 
-### Validation summary
+Start FastAPI from the project root in one terminal:
 
-- Backend: `64 passed`
-- React: `npm run build` successful
-- Django: `4 tests passed`
-- Idempotent device seed: 0 duplicates on repeated run
-- Idempotent Django seed: 0 duplicates on repeated run
-- Idempotent alert seed: 0 duplicates on repeated run
-- Demo user seed: first run 2 inserted, second run 0 inserted
+```bash
+source .venv-hands-on2/bin/activate
+python -m uvicorn app.main:app --reload
+```
 
-Evidence folders contain pytest output, frontend build output, live permission results, and screenshots. Do not commit `.env`, passwords, tokens, hashes, databases, `.venv`, or frontend build output.
+In another terminal, from the same project root:
+
+```bash
+cd frontend
+npm install
+npm run build
+npm run dev
+```
+
+Open the URL printed by Vite, normally `http://127.0.0.1:5173/`. Its `/auth`, `/devices`
+and `/analytics` proxies forward requests to FastAPI at `http://127.0.0.1:8000`, preserving the
+existing endpoint and request-ID headers without needing CORS changes.
+
+If another application occupies port 8000, start FastAPI with `--port 8001`
+and start Vite with the matching target:
+
+```bash
+NETPULSE_API_TARGET=http://127.0.0.1:8001 npm run dev
+```
+
+On PowerShell use `$env:NETPULSE_API_TARGET="http://127.0.0.1:8001"` before
+`npm run dev`. Vite automatically selects another port if 5173 is occupied.
+Use the URLs printed by both servers. `NETPULSE_API_TARGET` is a server-only
+proxy setting, not a credential. The proxy is for development; a production
+host must forward `/auth`, `/devices` and `/analytics` to FastAPI separately.
+
+Commit `frontend/` source, configuration and `package-lock.json` with the
+backend. `node_modules/`, `dist/`, virtual environments, `.env` files and the
+local SQLite database are intentionally ignored. After cloning, install the
+Python and npm dependencies and run the seed script to recreate demo data;
+the application source never contains a hardcoded inventory response.
+
+See `evidence/hands-on-5/README.md` for the verified lab results and screenshots.
+
+## Device management walkthrough
+
+1. Sign in as `admin` and select **Add Device**. Enter a non-blank device ID and name, select Router,
+   Switch or Server, and enter an IPv4 address. Initial status defaults to
+   Online; Offline is also supported by the existing creation schema.
+2. Submit the form. It sends `POST /devices` through the Vite proxy. On success,
+   the form closes, feedback appears, and both full-inventory counts and the
+   currently filtered inventory are refreshed. If the new device does not
+   match active filters, use **Clear Filters** to see it.
+3. Duplicate IDs return `409`; invalid input returns `422`. The dialog keeps
+   entered values on errors and disables its controls while submitting.
+4. Search names or device IDs using the backend's case-insensitive matching.
+   IP-address search is not part of the current backend contract. Search is
+   debounced by 250 ms; superseded requests are cancelled.
+5. Choose Status and Device Type filters independently or combine them with
+   search. Clear Filters resets all three controls. Empty results are explicit.
+6. Total, Online and Offline cards always describe the full inventory, never
+   just the filtered table. Use the status button to toggle a device. Refresh
+   the browser and sign in again to confirm SQLite persistence.
+
+The backend requires `device_id`, `name`, `device_type`, and `ip_address`;
+`status` defaults to `online`. IDs are strings supplied by the caller, including
+UUID-style values. Required names and IDs cannot be empty or whitespace-only.
+Existing identifiers are not rewritten.
+
+See `evidence/hands-on-6/README.md` for verification results and screenshots.
+
+## Device and alert analytics (Hands-on 7)
+
+`GET /analytics/devices` supplies full-inventory device totals and type/status
+counts, total alerts, alert counts for every device (including zero), devices
+with more than one alert, and the most recent alert per device, limited to ten
+devices. Total alerts includes any orphaned alert rows; device-based joins only
+include alerts whose `device_id` matches an existing device. SQLite stores
+timestamps without timezone information; existing alert timestamps are UTC.
+
+The dashboard fetches this endpoint separately from the filtered inventory.
+Its device bars and alert sections use the API response, and refresh after a
+device is registered. Search and filters affect only the inventory table.
+
+To demonstrate repeat alerts using existing devices:
+
+```bash
+python scripts/seed_demo_alerts.py
+python scripts/seed_demo_alerts.py
+```
+
+Every invocation first creates a consistent SQLite backup next to
+`netpulse.db` and prints its path. Four clearly marked demo alerts are inserted
+only once; the second run reports four skipped. At least three existing
+devices are required. No device or existing alert is changed. To remove only
+the four marked demo messages (this also creates a backup first), run:
+
+```bash
+python scripts/seed_demo_alerts.py --cleanup
+```
+
+The database and its backups are ignored by Git and should not be submitted.
+To restore a backup, first stop the server and preserve the current database
+separately; then copy the chosen backup to `netpulse.db` explicitly. Restoring
+replaces all data with the backup snapshot.
+
+The analytics repository uses `COUNT` and `GROUP BY` for type/status totals,
+a `LEFT OUTER JOIN` for zero-alert devices, an `INNER JOIN` with `HAVING` for
+repeated alerts, and a window-function subquery with `ORDER BY` to find the
+latest alert per device. On the current small database, `EXPLAIN QUERY PLAN`
+for the outer join scanned the device primary-key index and used SQLite's
+automatic covering index on `alerts.device_id`; no permanent index was added
+without evidence of a benefit for this small lab. The repeated-alert query
+scanned alerts and used the device primary-key index plus a temporary grouping
+tree; the latest-alert window query scanned alerts and used a temporary sort.
+At this scale, an index's write and storage costs are not justified by a
+measured performance problem.
+
+## Python runtime
+
+Uvicorn is an ASGI server and FastAPI is the ASGI application it serves. ASGI
+supports asynchronous endpoints, such as the simulated probe, while WSGI is
+the older synchronous interface. The probe's synchronous database lookup is
+run in a worker thread before the asynchronous wait, so it does not block the
+event loop.

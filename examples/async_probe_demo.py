@@ -1,28 +1,26 @@
 import asyncio
-import time
+from time import perf_counter
 
 from app.services.probe import simulate_device_probe
 
 
 async def main() -> None:
-    device_ids = ["sample-device-1", "sample-device-2", "sample-device-3"]
+    device_ids = ["RTR-101", "SW-102", "SRV-103"]
 
-    started_at = time.perf_counter()
-    sequential_results = []
-    for device_id in device_ids:
-        sequential_results.append(await simulate_device_probe(device_id))
-    sequential_elapsed = time.perf_counter() - started_at
+    start = perf_counter()
+    sequential = [await simulate_device_probe(device_id) for device_id in device_ids]
+    sequential_seconds = perf_counter() - start
 
-    started_at = time.perf_counter()
-    concurrent_results = await asyncio.gather(
+    start = perf_counter()
+    concurrent = await asyncio.gather(
         *(simulate_device_probe(device_id) for device_id in device_ids)
     )
-    concurrent_elapsed = time.perf_counter() - started_at
+    concurrent_seconds = perf_counter() - start
 
-    print(f"Sequential results: {sequential_results}")
-    print(f"Sequential elapsed: {sequential_elapsed:.3f} seconds")
-    print(f"Concurrent results: {concurrent_results}")
-    print(f"Concurrent elapsed: {concurrent_elapsed:.3f} seconds")
+    print(f"Sequential results: {sequential}")
+    print(f"Sequential elapsed: {sequential_seconds:.3f} seconds")
+    print(f"Concurrent results: {concurrent}")
+    print(f"Concurrent elapsed: {concurrent_seconds:.3f} seconds")
 
 
 if __name__ == "__main__":

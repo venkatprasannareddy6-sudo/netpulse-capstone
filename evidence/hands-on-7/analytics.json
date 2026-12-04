@@ -1,0 +1,130 @@
+{
+  "total_devices": 15,
+  "online_count": 11,
+  "offline_count": 4,
+  "by_type": [
+    {
+      "device_type": "router",
+      "online": 3,
+      "offline": 2
+    },
+    {
+      "device_type": "switch",
+      "online": 4,
+      "offline": 1
+    },
+    {
+      "device_type": "server",
+      "online": 4,
+      "offline": 1
+    }
+  ],
+  "total_alerts": 4,
+  "alerts_per_device": [
+    {
+      "device_id": "DEMO-ACCESS-SWITCH-05",
+      "name": "Access-Switch-05",
+      "alert_count": 2
+    },
+    {
+      "device_id": "DEMO-APP-SERVER-01",
+      "name": "App-Server-01",
+      "alert_count": 1
+    },
+    {
+      "device_id": "DEMO-BACKUP-SERVER-03",
+      "name": "Backup-Server-03",
+      "alert_count": 1
+    },
+    {
+      "device_id": "DEMO-BRANCH-ROUTER-02",
+      "name": "Branch-Router-02",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-BRANCH-SWITCH-03",
+      "name": "Branch-Switch-03",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-CISCO-CORE-ROUTER-01",
+      "name": "Cisco-Core-Router-01",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-CISCO-EDGE-SWITCH-01",
+      "name": "Cisco-Edge-Switch-01",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-DATABASE-SERVER-02",
+      "name": "Database-Server-02",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-EDGE-ROUTER-04",
+      "name": "Edge-Router-04",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-FILE-SERVER-04",
+      "name": "File-Server-04",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-FLOOR-SWITCH-02",
+      "name": "Floor-Switch-02",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-LAB-ROUTER-05",
+      "name": "Lab-Router-05",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-LAB-SWITCH-04",
+      "name": "Lab-Switch-04",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-MONITORING-SERVER-05",
+      "name": "Monitoring-Server-05",
+      "alert_count": 0
+    },
+    {
+      "device_id": "DEMO-OFFICE-ROUTER-03",
+      "name": "Office-Router-03",
+      "alert_count": 0
+    }
+  ],
+  "repeated_alert_devices": [
+    {
+      "device_id": "DEMO-ACCESS-SWITCH-05",
+      "name": "Access-Switch-05",
+      "alert_count": 2
+    }
+  ],
+  "latest_alerts": [
+    {
+      "id": 4,
+      "device_id": "DEMO-BACKUP-SERVER-03",
+      "name": "Backup-Server-03",
+      "message": "[NetPulse Hands-on 7 DEMO] Alert 4",
+      "timestamp": "2026-12-04 11:40:02.480427+00:00"
+    },
+    {
+      "id": 3,
+      "device_id": "DEMO-APP-SERVER-01",
+      "name": "App-Server-01",
+      "message": "[NetPulse Hands-on 7 DEMO] Alert 3",
+      "timestamp": "2026-12-04 11:40:02.480126+00:00"
+    },
+    {
+      "id": 2,
+      "device_id": "DEMO-ACCESS-SWITCH-05",
+      "name": "Access-Switch-05",
+      "message": "[NetPulse Hands-on 7 DEMO] Alert 2",
+      "timestamp": "2026-12-04 11:40:02.479680+00:00"
+    }
+  ]
+}

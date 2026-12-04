@@ -1,29 +1,32 @@
-from typing import Protocol
-from uuid import UUID
+from typing import List, Optional, Protocol
 
-from app.models import AlertResponse, DeviceResponse, DeviceStatus, DeviceType
+from app.models import (
+    AlertResponse,
+    DeviceCreate,
+    DeviceResponse,
+    DeviceStatus,
+    DeviceType,
+)
 
 
 class DeviceRepository(Protocol):
-    def add_device(self, device: DeviceResponse) -> None: ...
+    def add_device(self, device: DeviceCreate) -> DeviceResponse: ...
 
     def list_devices(
         self,
-        status: DeviceStatus | None = None,
-        device_type: DeviceType | None = None,
-        search: str | None = None,
-        limit: int | None = None,
-        offset: int | None = None,
-    ) -> list[DeviceResponse]: ...
+        status: Optional[DeviceStatus] = None,
+        device_type: Optional[DeviceType] = None,
+        search: Optional[str] = None,
+        limit: Optional[int] = None,
+        offset: int = 0,
+    ) -> List[DeviceResponse]: ...
 
-    def get_device(self, device_id: UUID) -> DeviceResponse | None: ...
+    def get_device(self, device_id: str) -> Optional[DeviceResponse]: ...
 
     def update_status(
-        self, device_id: UUID, status: DeviceStatus
-    ) -> DeviceResponse | None: ...
+        self, device_id: str, status: DeviceStatus
+    ) -> Optional[DeviceResponse]: ...
 
-    def save_alert(self, alert: AlertResponse) -> None: ...
+    def save_alert(self, alert: AlertResponse) -> AlertResponse: ...
 
-    def list_alerts(self) -> list[AlertResponse]: ...
-
-    def delete_device(self, device_id: UUID) -> bool: ...
+    def list_alerts(self) -> List[AlertResponse]: ...

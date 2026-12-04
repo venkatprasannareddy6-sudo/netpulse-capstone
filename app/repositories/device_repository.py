@@ -1,31 +1,32 @@
-from uuid import UUID
+from typing import Dict, List, Optional
 
-from app.device_ids import format_device_id
 from app.models import (
     AlertResponse,
+    DeviceCreate,
     DeviceResponse,
     DeviceStatus,
     DeviceType,
-    StatusUpdate,
 )
 
 
 class InMemoryDeviceRepository:
     def __init__(self) -> None:
-        self._devices: dict[UUID, DeviceResponse] = {}
-        self._alerts: list[AlertResponse] = []
+        self._devices: Dict[str, DeviceResponse] = {}
+        self._alerts: List[AlertResponse] = []
 
-    def add_device(self, device: DeviceResponse) -> None:
-        self._devices[device.device_id] = device.model_copy(deep=True)
+    def add_device(self, device: DeviceCreate) -> DeviceResponse:
+        stored_device = DeviceResponse(**device.model_dump())
+        self._devices[stored_device.device_id] = stored_device
+        return stored_device.model_copy(deep=True)
 
     def list_devices(
         self,
-        status: DeviceStatus | None = None,
-        device_type: DeviceType | None = None,
-        search: str | None = None,
-        limit: int | None = None,
-        offset: int | None = None,
-    ) -> list[DeviceResponse]:
+        status: Optional[DeviceStatus] = None,
+        device_type: Optional[DeviceType] = None,
+        search: Optional[str] = None,
+        limit: Optional[int] = None,
+        offset: int = 0,
+    ) -> List[DeviceResponse]:
         devices = sorted(self._devices.values(), key=lambda device: device.device_id)
         if status is not None:
             devices = [device for device in devices if device.status == status]
@@ -33,46 +34,37 @@ class InMemoryDeviceRepository:
             devices = [
                 device for device in devices if device.device_type == device_type
             ]
-        if search and search.strip():
-            query = search.strip().casefold()
+        if search:
+            search_term = search.casefold()
             devices = [
                 device
                 for device in devices
-                if query
-                in " ".join(
-                    (
-                        format_device_id(device.device_id),
-                        device.name,
-                        device.device_type,
-                        str(device.ip_address),
-                    )
-                ).casefold()
+                if search_term in device.name.casefold()
+                or search_term in device.device_id.casefold()
             ]
-        start = offset or 0
+
+        devices = devices[offset:]
         if limit is not None:
-            devices = devices[start : start + limit]
-        elif offset is not None:
-            devices = devices[start:]
+            devices = devices[:limit]
         return [device.model_copy(deep=True) for device in devices]
 
-    def get_device(self, device_id: UUID) -> DeviceResponse | None:
+    def get_device(self, device_id: str) -> Optional[DeviceResponse]:
         device = self._devices.get(device_id)
         return device.model_copy(deep=True) if device is not None else None
 
     def update_status(
-        self, device_id: UUID, status: DeviceStatus
-    ) -> DeviceResponse | None:
+        self, device_id: str, status: DeviceStatus
+    ) -> Optional[DeviceResponse]:
         device = self._devices.get(device_id)
         if device is None:
             return None
-        device.status = StatusUpdate(status=status).status
+
+        device.status = status
         return device.model_copy(deep=True)
 
-    def save_alert(self, alert: AlertResponse) -> None:
+    def save_alert(self, alert: AlertResponse) -> AlertResponse:
         self._alerts.append(alert.model_copy(deep=True))
+        return alert.model_copy(deep=True)
 
-    def list_alerts(self) -> list[AlertResponse]:
+    def list_alerts(self) -> List[AlertResponse]:
         return [alert.model_copy(deep=True) for alert in self._alerts]
-
-    def delete_device(self, device_id: UUID) -> bool:
-        return self._devices.pop(device_id, None) is not None

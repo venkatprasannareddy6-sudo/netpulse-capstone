@@ -1,85 +1,52 @@
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import func, select
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.db.database import SessionDependency
-from app.db.models import AlertRow, DeviceRow, UserRow
 from app.auth import get_current_user
-from app.models import (
-    DeviceAnalyticsResponse,
-    DeviceTypeAnalytics,
-    LatestAlert,
-    RepeatedAlertDevice,
-)
-
-router = APIRouter(prefix="/analytics", tags=["analytics"])
+from app.db.database import get_session
+from app.models import DeviceType
+from app.repositories.analytics_repository import get_device_analytics
 
 
-@router.get("/devices", response_model=DeviceAnalyticsResponse)
-def get_device_analytics(session: SessionDependency, _current_user: Annotated[UserRow, Depends(get_current_user)]) -> DeviceAnalyticsResponse:
-    device_rows = session.scalars(select(DeviceRow)).all()
-    total_devices = len(device_rows)
-    online_count = sum(row.status == "online" for row in device_rows)
-    offline_count = sum(row.status == "offline" for row in device_rows)
+class TypeCounts(BaseModel):
+    device_type: DeviceType
+    online: int
+    offline: int
 
-    by_type: list[DeviceTypeAnalytics] = []
-    for device_type in ("router", "switch", "server"):
-        matching = [row for row in device_rows if row.device_type == device_type]
-        by_type.append(
-            DeviceTypeAnalytics(
-                device_type=device_type,
-                total=len(matching),
-                online=sum(row.status == "online" for row in matching),
-                offline=sum(row.status == "offline" for row in matching),
-            )
-        )
 
-    alert_count = session.scalar(select(func.count()).select_from(AlertRow)) or 0
+class DeviceAlertCount(BaseModel):
+    device_id: str
+    name: str
+    alert_count: int
 
-    repeated_rows = session.execute(
-        select(AlertRow.device_id, func.count(AlertRow.id).label("alert_count"))
-        .group_by(AlertRow.device_id)
-        .having(func.count(AlertRow.id) > 1)
-        .order_by(func.count(AlertRow.id).desc(), AlertRow.device_id)
-    ).all()
-    repeated: list[RepeatedAlertDevice] = []
-    for device_id, count in repeated_rows:
-        device = session.get(DeviceRow, device_id)
-        if device is not None:
-            repeated.append(
-                RepeatedAlertDevice(
-                    device_id=device_id,
-                    name=device.name,
-                    alert_count=count,
-                )
-            )
 
-    latest_rows = session.execute(
-        select(AlertRow)
-        .order_by(AlertRow.timestamp.desc(), AlertRow.id.desc())
-        .limit(10)
-    ).scalars()
-    latest: list[LatestAlert] = []
-    for alert in latest_rows:
-        device = session.get(DeviceRow, alert.device_id)
-        if device is not None:
-            latest.append(
-                LatestAlert(
-                    device_id=alert.device_id,
-                    name=device.name,
-                    message=alert.message,
-                    timestamp=alert.timestamp,
-                )
-            )
+class LatestAlert(BaseModel):
+    id: int
+    device_id: str
+    name: str
+    message: str
+    timestamp: datetime
 
-    return DeviceAnalyticsResponse(
-        total_devices=total_devices,
-        online_count=online_count,
-        offline_count=offline_count,
-        by_device_type=by_type,
-        total_alerts=alert_count,
-        repeated_alert_devices=repeated,
-        latest_alerts=latest,
-    )
+
+class DeviceAnalytics(BaseModel):
+    total_devices: int
+    online_count: int
+    offline_count: int
+    by_type: list[TypeCounts]
+    total_alerts: int
+    alerts_per_device: list[DeviceAlertCount]
+    repeated_alert_devices: list[DeviceAlertCount]
+    latest_alerts: list[LatestAlert]
+
+
+router = APIRouter(dependencies=[Depends(get_current_user)])
+
+
+@router.get("/analytics/devices", response_model=DeviceAnalytics)
+def device_analytics(
+    session: Annotated[Session, Depends(get_session, scope="function")],
+) -> dict:
+    return get_device_analytics(session)
