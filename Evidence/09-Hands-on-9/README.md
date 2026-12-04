@@ -20,4 +20,10 @@ when the users table was added. The live users table is empty until the
 learner supplies private passwords and runs the seed command described in the
 [root README](../../README.md).
 
+## Additional exact output
+
+- [Live permission results](./live-permissions.txt)
+- [Isolated user seed output](./seed-users.txt)
+- [Backend pytest result](./pytest.txt)
+
 Do not add real credentials, JWTs, password hashes or SQLite files to evidence.

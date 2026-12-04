@@ -1,0 +1,2 @@
+Fresh database expected: 15 devices, 11 online, 4 offline, 5 locations.
+Repeated seed run: 0 duplicate device IDs created.

@@ -76,6 +76,17 @@ Tests use isolated databases. See [SECURITY_ASSESSMENT.md](./SECURITY_ASSESSMENT
 for security safeguards and limitations. This is a local learning project, not
 a production deployment.
 
+## Evidence and AI-assisted workflow
+
+The complete Hands-on evidence is organized sequentially under [Evidence/](./Evidence/):
+
+- `Evidence/01-Hands-on-1/` through `Evidence/09-Hands-on-9/`
+- Every iteration has a README describing scope and exact evidence
+- Screenshots, seed output, pytest/Django results and JSON response samples are grouped together
+- Secrets, SQLite databases, JWTs, password hashes, `.venv`, and frontend build output are excluded
+
+GitHub Copilot was used in VS Code Agent Mode to inspect the existing implementation, apply narrow source changes, diagnose test failures, validate builds, and prepare evidence. Changes were checked through source diff review, pytest, Django tests, React builds, Swagger/browser verification and secret exclusion checks.
+
 ## Independent Django lab
 
 Hands-on 8 is in [netpulse-django/](./netpulse-django/) in the same Git
