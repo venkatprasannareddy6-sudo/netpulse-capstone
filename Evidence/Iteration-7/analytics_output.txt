@@ -1,0 +1,10 @@
+GET /analytics/devices
+
+total_devices: 15
+online_count: 11
+offline_count: 4
+router: 5 total, 3 online, 2 offline
+switch: 5 total, 4 online, 1 offline
+server: 5 total, 4 online, 1 offline
+total_alerts: 5
+repeated_alert_devices: RTR-202 with 2 alerts

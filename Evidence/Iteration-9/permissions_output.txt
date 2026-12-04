@@ -1,0 +1,9 @@
+Missing /auth/me: 401
+Invalid login: 401
+Admin login: 200
+Viewer login: 200
+Viewer write: 403
+
+Demo user seed:
+first run: inserted=2, skipped=0
+second run: inserted=0, skipped=2

@@ -1,6 +1,7 @@
 Hands-on 5 evidence
 
-- Seed run: scripts/seed_devices.py
-- Result: inserted=0, skipped=15 on repeated run
-- Backend validation: 61 pytest tests passed
-- Live Swagger and React screenshots included
+- Seed command: `python -m scripts.seed_devices`
+- Repeated-run output: `Seed complete: inserted=0, skipped=15`
+- Devices in the live SQLite database: 15
+- Backend validation: `64 passed`
+- Swagger and React login screenshots are included

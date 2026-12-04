@@ -1,0 +1,4 @@
+Django first seed: created=15, existing=0, current_total=16
+Django repeated seed: created=0, existing=15, current_total=16
+
+The count of 16 reflects the isolated Django test database in which one existing learner record was preserved. A fresh database reports 15 devices, 11 online, 4 offline, and 5 locations.
