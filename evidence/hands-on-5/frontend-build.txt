@@ -46,4 +46,4 @@ dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2          24.18 kB
 dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2          24.25 kB
 dist/assets/index-30PycxD5.css                                     15.56 kB │ gzip:  3.54 kB
 dist/assets/index-DcSUB64N.js                                     248.46 kB │ gzip: 76.04 kB
-✓ built in 2.42s
+✓ built in 2.80s

@@ -1,3 +1,2 @@
-Inserted 15 demo devices; skipped 0.
-Inserted 0 demo devices; skipped 15.
+SQLite backup: /home/pedamaka615/NetPulse-Backend/netpulse.db.backup-868435d10feb4a989c1f2ea1e573bc1e
 Inserted 4 demo alerts (IDs: [1, 2, 3, 4]); skipped 0.

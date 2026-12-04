@@ -1,0 +1,2 @@
+Inserted 15 demo devices; skipped 0.
+Inserted 0 demo devices; skipped 15.
